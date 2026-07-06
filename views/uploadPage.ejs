@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบทะเบียนครุภัณฑ์ - อัปโหลดข้อมูล</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+    <div class="container-fluid px-4">
+        <div class="row">
+            <%- include('partials/sidebar', { activePage: 'upload' }) %>
+            <div class="col-md-9 col-lg-10 p-4">
+                
+                <h4 class="mb-4">เพิ่มข้อมูลครุภัณฑ์เข้าสู่ระบบ</h4>
+
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white pt-3 pb-0 border-bottom-0">
+                        <ul class="nav nav-tabs" id="uploadTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active fw-bold" id="file-tab" data-bs-toggle="tab" data-bs-target="#file-tab-pane" type="button" role="tab">
+                                    📄 อัปโหลดไฟล์ (Excel/CSV)
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link fw-bold text-muted" id="form-tab" data-bs-toggle="tab" data-bs-target="#form-tab-pane" type="button" role="tab">
+                                    📝 กรอกข้อมูลด้วยตนเอง
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div class="card-body p-4 border-top">
+                        <div class="tab-content" id="uploadTabsContent">
+                            
+                            <div class="tab-pane fade show active" id="file-tab-pane" role="tabpanel">
+                                <div class="alert alert-info small mb-4">
+                                    <strong>คำแนะนำ:</strong> ไฟล์ที่อัปโหลดต้องเป็นนามสกุล .xlsx หรือ .csv และควรมีคอลัมน์ที่ตรงกับฟอร์แมตของระบบ
+                                </div>
+                                
+                                <div class="drag-drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                                    <div class="upload-icon">📥</div>
+                                    <h5 class="mb-2">ลากไฟล์มาวางที่นี่</h5>
+                                    <p class="text-muted mb-0">หรือคลิกเพื่อเลือกไฟล์จากเครื่องคอมพิวเตอร์ของคุณ</p>
+                                    <input type="file" id="fileInput" class="d-none" accept=".xlsx, .xls, .csv">
+                                </div>
+                                
+                                <div id="fileDisplayArea" class="mt-3 text-center" style="display: none;">
+                                    <span class="badge bg-success p-2 fs-6">
+                                        <span id="fileNameDisplay">filename.xlsx</span>
+                                        <button type="button" class="btn-close btn-close-white ms-2" style="font-size: 0.5rem;" onclick="removeFile(event)"></button>
+                                    </span>
+                                </div>
+
+                                <div class="text-end mt-4">
+                                    <button class="btn btn-primary px-4" type="button" disabled id="uploadBtn">อัปโหลดเข้าสู่ระบบ</button>
+                                </div>
+                            </div>
+
+                            <div class="tab-pane fade" id="form-tab-pane" role="tabpanel">
+                                <form id="manualAddForm">
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label">รหัสครุภัณฑ์ (Asset ID) <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" placeholder="เช่น AS-2024-001" required>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label">เลขแท็ก (Tag Number)</label>
+                                            <input type="text" class="form-control" placeholder="เช่น TAG-9988">
+                                        </div>
+                                        
+                                        <div class="col-md-12">
+                                            <label class="form-label">ชื่อ/รายละเอียดครุภัณฑ์ (Description) <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" placeholder="เช่น Notebook Dell Latitude 5420" required>
+                                        </div>
+
+                                        <div class="col-md-4">
+                                            <label class="form-label">หน่วยงาน (Business Unit)</label>
+                                            <input type="text" class="form-control">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label">โมเดล (Model)</label>
+                                            <input type="text" class="form-control">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label">สถานะ (Status)</label>
+                                            <select class="form-select">
+                                                <option selected>ใช้งานได้</option>
+                                                <option>ชำรุด</option>
+                                                <option>ตัดจำหน่าย</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <hr class="my-4">
+                                    <div class="text-end">
+                                        <button type="reset" class="btn btn-secondary me-2">ล้างค่า</button>
+                                        <button type="button" class="btn btn-primary px-4">บันทึกข้อมูล</button>
+                                    </div>
+                                </form>
+                            </div>
+                            
+                        </div>
+                    </div>
+                </div>
+
+            </div> </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // ---------------------------------------------------------
+        // การจัดการเอฟเฟกต์ลากไฟล์วาง (Drag & Drop)
+        // ---------------------------------------------------------
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileDisplayArea = document.getElementById('fileDisplayArea');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const uploadBtn = document.getElementById('uploadBtn');
+
+        // ป้องกันพฤติกรรมพื้นฐานของเบราว์เซอร์เมื่อมีการลากไฟล์เข้ามา
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+            document.body.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        // เพิ่ม-ลด คลาส CSS เมื่อลากไฟล์เข้ามาเหนือพื้นที่
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.add('dragover'), false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.remove('dragover'), false);
+        });
+
+        // จัดการเมื่อปล่อยไฟล์ลงในกล่อง
+        dropZone.addEventListener('drop', function(e) {
+            let dt = e.dataTransfer;
+            let files = dt.files;
+            handleFiles(files);
+        });
+
+        // จัดการเมื่อกดปุ่มเลือกไฟล์
+        fileInput.addEventListener('change', function() {
+            handleFiles(this.files);
+        });
+
+        // ฟังก์ชันแสดงชื่อไฟล์ที่เลือก
+        function handleFiles(files) {
+            if (files.length > 0) {
+                const file = files[0];
+                fileNameDisplay.textContent = file.name;
+                fileDisplayArea.style.display = 'block';
+                uploadBtn.removeAttribute('disabled');
+            }
+        }
+
+        // ฟังก์ชันสำหรับกดยกเลิกไฟล์ที่เลือก
+        function removeFile(event) {
+            event.stopPropagation(); // ป้องกันไม่ให้ทะลุไปคลิกโดนกล่อง dropZone
+            fileInput.value = ""; // ล้างค่า input
+            fileDisplayArea.style.display = 'none';
+            uploadBtn.setAttribute('disabled', 'true');
+        }
+
+        // ---------------------------------------------------------
+        // จัดการเปลี่ยนสีข้อความของแท็บเมื่อมีการสลับหน้า
+        // ---------------------------------------------------------
+        const tabLinks = document.querySelectorAll('.nav-tabs .nav-link');
+        tabLinks.forEach(tab => {
+            tab.addEventListener('click', function() {
+                // ล้างคลาส text-muted ออกจากทุกแท็บ
+                tabLinks.forEach(t => t.classList.add('text-muted'));
+                // เอา text-muted ออกจากแท็บที่ถูกคลิก
+                this.classList.remove('text-muted');
+            });
+        });
+    </script>
+</body>
+</html>

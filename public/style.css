@@ -1,0 +1,62 @@
+body { background-color: #f8f9fa; }
+
+.drag-drop-zone {
+    border: 2px dashed #0d6efd;
+    padding: 2rem;
+    text-align: center;
+    background-color: #e9ecef;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+.drag-drop-zone:hover { background-color: #dee2e6; }
+
+/* ปรับแต่ง Scrollbar ของตารางให้ดูสวยงามขึ้น */
+.table-responsive::-webkit-scrollbar {
+    height: 10px;
+}
+.table-responsive::-webkit-scrollbar-thumb {
+    background: #adb5bd;
+    border-radius: 5px;
+}
+.table-responsive::-webkit-scrollbar-track {
+    background: #f1f3f5;
+}
+
+.sticky-right {
+    position: sticky;
+    right: 0;
+    background-color: #f8f9fa !important;
+    z-index: 1;
+    box-shadow: -2px 0 5px rgba(0,0,0,0.05);
+}
+
+.sidebar {
+    min-height: calc(100vh - 80px); /* ให้ยาวเต็มจอหักลบ Navbar */
+    background-color: white;
+    border-right: 1px solid #dee2e6;
+    padding-top: 1rem;
+    width: 250px;
+}
+
+.drag-drop-zone {
+    border: 2px dashed #0d6efd;
+    border-radius: 10px;
+    padding: 40px 20px;
+    text-align: center;
+    background-color: #f8f9fa;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+.drag-drop-zone.dragover {
+    background-color: #e9ecef;
+    border-color: #198754;
+}
+.drag-drop-zone:hover {
+    background-color: #e2e6ea;
+}
+.upload-icon {
+    font-size: 3rem;
+    color: #0d6efd;
+    margin-bottom: 15px;
+}

@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบทะเบียนครุภัณฑ์</title>
+    <!-- โหลด Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+    
+    <!-- โหลด Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+</head>
+<body>
+    <%- include('partials/navbar') %>
+    <!-- พื้นที่เนื้อหาหลัก -->
+    <div class="container-fluid px-4">
+        <div class="row">
+            <%- include('partials/sidebar', { activePage: 'home' }) %>
+            <!-- พื้นที่ตารางข้อมูล -->
+            <div class="col-md-9 col-lg-10 p-4">
+                
+                <!-- กล่องแสดง Error (ถ้ามี) -->
+                <div id="errorAlert" class="alert alert-danger" style="display: none;" role="alert">
+                    <strong>เกิดข้อผิดพลาด:</strong> <span id="errorMessage"></span>
+                </div>
+                <h4 id="pageTitle">กำลังเชื่อมต่อฐานข้อมูล...</h4>
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-3 gap-3">
+                    <div class="input-group" style="max-width: 400px; width: 100%;">
+                        <span class="input-group-text bg-light">🔍</span>
+                        <input type="text" id="searchInput" class="form-control" placeholder="ค้นหาด้วยชื่อ, ID, หรือ Tag ครุภัณฑ์..." oninput="handleSearch()">
+                    </div>
+
+                    <div class="d-flex align-items-center gap-3">
+                        <div id="paginationInfo" class="text-muted small mb-0">กำลังโหลดข้อมูลจำนวนรายการ...</div>
+                        <nav>
+                            <ul class="pagination pagination-sm mb-0" id="paginationControls"></ul>
+                        </nav>
+                    </div>
+                </div>
+
+                <!-- การ์ดแสดงตารางข้อมูล -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body p-0">
+                        <div class="table-responsive text-nowrap p-3">
+                            <table class="table table-hover align-middle table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>ลำดับ</th>
+                                        <th onclick="handleSort('business_unit')" style="cursor: pointer;" class="text-nowrap">BUSINESS_UNIT <span id="sort-business_unit" class="sort-icon text-primary"></span></th>
+                                        <th onclick="handleSort('asset_id')" style="cursor: pointer;" class="text-nowrap">ASSET_ID <span id="sort-asset_id" class="sort-icon text-primary"></span></th>
+                                        <th onclick="handleSort('tag_number')" style="cursor: pointer;" class="text-nowrap">TAG_NUMBER <span id="sort-tag_number" class="sort-icon text-primary"></span></th>
+                                        <th onclick="handleSort('descr')" style="cursor: pointer;" class="text-nowrap">DESCR <span id="sort-descr" class="sort-icon text-primary"></span></th>
+                                        <th onclick="handleSort('descr_long')" style="cursor: pointer;" class="text-nowrap">DESCR_LONG <span id="sort-descr_long" class="sort-icon text-primary"></span></th>
+                                        <th onclick="handleSort('model')" style="cursor: pointer;" class="text-nowrap">MODEL <span id="sort-model" class="sort-icon text-primary"></span></th>
+                                        <th onclick="handleSort('plant')" style="cursor: pointer;" class="text-nowrap">PLANT <span id="sort-plant" class="sort-icon text-primary"></span></th>
+                                        <th onclick="handleSort('serial_id')" style="cursor: pointer;" class="text-nowrap">SERIAL_ID <span id="sort-serial_id" class="sort-icon text-primary"></span></th>
+                                        <th onclick="handleSort('vendor_id')" style="cursor: pointer;" class="text-nowrap">VENDOR_ID <span id="sort-vendor_id" class="sort-icon text-primary"></span></th>
+                                        <th onclick="handleSort('vendor_name')" style="cursor: pointer;" class="text-nowrap">VENDOR_NAME <span id="sort-vendor_name" class="sort-icon text-primary"></span></th>
+                                        <th onclick="handleSort('deptid')" style="cursor: pointer;" class="text-nowrap">DEPTID <span id="sort-deptid" class="sort-icon text-primary"></span></th>
+                                        <th onclick="handleSort('dept_name')" style="cursor: pointer;" class="text-nowrap">DEPT_NAME <span id="sort-dept_name" class="sort-icon text-primary"></span></th>
+                                        <th onclick="handleSort('category')" style="cursor: pointer;" class="text-nowrap">CATEGORY <span id="sort-category" class="sort-icon text-primary"></span></th>
+                                        <th onclick="handleSort('x_asset_status')" style="cursor: pointer;" class="text-nowrap">X_ASSET_STATUS <span id="sort-x_asset_status" class="sort-icon text-primary"></span></th>
+                                        <th onclick="handleSort('asset_status')" style="cursor: pointer;" class="text-nowrap">ASSET_STATUS <span id="sort-asset_status" class="sort-icon text-primary"></span></th>
+                                        <th onclick="handleSort('x_asset_reason')" style="cursor: pointer;" class="text-nowrap">X_ASSET_REASON <span id="sort-x_asset_reason" class="sort-icon text-primary"></span></th>
+                                        <th onclick="handleSort('x_agreement_id')" style="cursor: pointer;" class="text-nowrap">X_AGREEMENT_ID <span id="sort-x_agreement_id" class="sort-icon text-primary"></span></th>
+                                        <th class="text-center sticky-right">จัดการ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableBody">
+                                    <!-- ข้อมูลจะถูกดึงจาก Supabase API มาใส่ตรงนี้ -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div> <!-- จบ Main Content -->
+        </div>
+    </div>
+
+    <!-- Modal สำหรับอัปโหลดไฟล์ -->
+    <div class="modal fade" id="uploadModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">อัปโหลดทะเบียนครุภัณฑ์</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="drag-drop-zone">
+                        <p class="mb-0">ลากไฟล์ Excel/CSV มาวางที่นี่<br>หรือ <strong>คลิกเพื่อเลือกไฟล์</strong></p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button type="button" class="btn btn-primary">อัปโหลดข้อมูล</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- สคริปต์เชื่อมต่อ Supabase API -->
+<script>
+    // ----------------------------------------------------
+    // 1. นำ URL และ ANON KEY ของคุณมาใส่ตรงนี้
+    // ----------------------------------------------------
+    const SUPABASE_URL = 'https://zhmytmqrnnnhddzwgttb.supabase.co/'; // เปลี่ยนให้ถูกต้อง
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpobXl0bXFybm5uaGRkendndHRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI5NjQ0NDAsImV4cCI6MjA5ODU0MDQ0MH0.g9N7fzXxmY3rQEpTAkvTKapzrUNnpgP89wCeceArk40'; // เปลี่ยนให้ถูกต้อง
+    
+    let equipmentsData = [];
+    let supabaseClient;
+
+    // ฟังก์ชันแสดง Error แบบกำหนดสีกล่องได้
+    function showMessage(msg, type = "danger", title = "โหลดข้อมูลไม่สำเร็จ") {
+        const alertBox = document.getElementById("errorAlert");
+        alertBox.className = `alert alert-${type}`;
+        alertBox.style.display = "block";
+        document.getElementById("errorMessage").innerHTML = msg;
+        document.getElementById("pageTitle").innerText = title;
+    }
+
+    async function fetchEquipments() {
+        if (typeof window.supabase === 'undefined') {
+            showMessage("<strong>เกิดข้อผิดพลาด:</strong> โหลดไลบรารี Supabase ไม่สำเร็จ กรุณาเช็คอินเทอร์เน็ต");
+            return;
+        }
+
+        if (SUPABASE_URL.includes('ใส่ URL') || !SUPABASE_URL.startsWith('http')) {
+                showMessage("<strong>เกิดข้อผิดพลาด:</strong> กรุณาตรวจสอบ URL ของ Supabase ในโค้ดอีกครั้ง");
+                return;
+        }
+
+        try {
+            if (!supabaseClient) {
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            }
+
+            // เปลี่ยนชื่อตารางให้ตรงกับใน Supabase
+            const { data, error } = await supabaseClient.from('ITCR2567-3489 Report').select('*');
+
+            if (error) throw error;
+            
+            equipmentsData = data || [];
+            
+            if (equipmentsData.length === 0) {
+                // ถ้าดึงข้อมูลได้สำเร็จ แต่ข้อมูลเป็น 0
+                showMessage(
+                    "✅ <strong>เชื่อมต่อฐานข้อมูลสำเร็จ!</strong> แต่ระบบส่งข้อมูลกลับมา 0 รายการ<br><br>" +
+                    "<strong>วิธีแก้ไข (โปรดตรวจสอบในเว็บ Supabase):</strong><br>" +
+                    "1. ไปที่เมนู <b>Table Editor</b> ตรวจสอบว่าตาราง <code>ITCR2567-3489 Report</code> มีข้อมูลอยู่หรือไม่ (ถ้ายัง ให้ลองกด Insert ดูสัก 1 แถว)<br>" +
+                    "2. หากมีข้อมูลอยู่แล้ว แต่ไม่แสดง ให้ไปปิดระบบ <b>RLS (Row Level Security)</b> ก่อน โดยคลิกที่ปุ่ม 'RLS' มุมขวาบนของตาราง แล้วเลือก <b>Disable RLS</b>", 
+                    "warning", 
+                    "ตารางไม่มีข้อมูล หรือติดสิทธิ์การเข้าถึง"
+                );
+            } else {
+                document.getElementById("pageTitle").innerText = "โหลดข้อมูลสำเร็จ!";
+                document.getElementById("errorAlert").style.display = "none";
+            }
+
+            renderTable();
+        } catch (error) {
+            console.error("Supabase Error:", error);
+            
+            let errorHelp = error.message;
+            if (error.code === '42P01') {
+                errorHelp = 'หาตารางไม่เจอ! ตรวจสอบว่าในเว็บ Supabase ตารางชื่อ <code>ITCR2567-3489 Report</code> ถูกพิมพ์เว้นวรรค หรือตัวพิมพ์เล็ก/ใหญ่ถูกต้องหรือไม่';
+            }
+            
+            showMessage(`<strong>เกิดข้อผิดพลาดจากฐานข้อมูล:</strong> ${errorHelp}`);
+        }
+    }
+
+    function renderTable() {
+        const role = document.getElementById("roleSelector").value;
+        const tableBody = document.getElementById("tableBody");
+
+        tableBody.innerHTML = "";
+
+        if (equipmentsData.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="19" class="text-center text-muted py-4">ไม่พบข้อมูลครุภัณฑ์</td></tr>`;
+            return;
+        }
+
+        if (role === "admin") {
+            document.getElementById("pageTitle").innerText = "ทะเบียนครุภัณฑ์ทั้งหมด (ADMIN)";
+            let allRowsHtml = ""; 
+
+            equipmentsData.forEach((item, index) => {
+                const row = `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${item.business_unit || item.BUSINESS_UNIT || '-'}</td>
+                        <td>${item.asset_id || item.ASSET_ID || '-'}</td>
+                        <td>${item.tag_number || item.TAG_NUMBER || '-'}</td>
+                        <td>${item.descr || item.DESCR || '-'}</td>
+                        <td class="text-truncate" style="max-width: 150px;" title="${item.descr_long || item.DESCR_LONG || ''}">${item.descr_long || item.DESCR_LONG || '-'}</td>
+                        <td>${item.model || item.MODEL || '-'}</td>
+                        <td>${item.plant || item.PLANT || '-'}</td>
+                        <td>${item.serial_id || item.SERIAL_ID || '-'}</td>
+                        <td>${item.vendor_id || item.VENDOR_ID || '-'}</td>
+                        <td>${item.vendor_name || item.VENDOR_NAME || '-'}</td>
+                        <td>${item.deptid || item.DEPTID || '-'}</td>
+                        <td>${item.dept_name || item.DEPT_NAME || '-'}</td>
+                        <td>${item.category || item.CATEGORY || '-'}</td>
+                        <td>${item.x_asset_status || item.X_ASSET_STATUS || '-'}</td>
+                        <td><span class="badge ${getBadgeColor(item.asset_status || item.ASSET_STATUS)}">${item.asset_status || item.ASSET_STATUS || '-'}</span></td>
+                        <td class="text-truncate" style="max-width: 150px;" title="${item.x_asset_reason || item.X_ASSET_REASON || ''}">${item.x_asset_reason || item.X_ASSET_REASON || '-'}</td>
+                        <td>${item.x_agreement_id || item.X_AGREEMENT_ID || '-'}</td>
+                        <td class="text-center sticky-right">
+                            <select class="form-select form-select-sm d-inline-block w-auto">
+                                <option ${(item.asset_status || item.ASSET_STATUS) === 'ใช้งานได้' ? 'selected' : ''}>ใช้งานได้</option>
+                                <option ${(item.asset_status || item.ASSET_STATUS) === 'ชำรุด' ? 'selected' : ''}>ชำรุด</option>
+                                <option ${(item.asset_status || item.ASSET_STATUS) === 'ตัดจำหน่าย' ? 'selected' : ''}>ตัดจำหน่าย</option>
+                            </select>
+                            <button class="btn btn-sm btn-outline-primary ms-1">บันทึก</button>
+                        </td>
+                    </tr>
+                `;
+                allRowsHtml += row;
+            });
+            tableBody.innerHTML = allRowsHtml;
+        } else {
+            document.getElementById("pageTitle").innerText = "ทะเบียนครุภัณฑ์ทั้งหมด (USER)";
+
+            // กรองข้อมูลเฉพาะของ User (ถ้าไม่มี field owner ให้แสดงทั้งหมดก่อน)
+            const myEquipments = equipmentsData.filter(item => (item.owner || item.OWNER) === "user" || !(item.owner || item.OWNER));
+            
+            if (myEquipments.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="19" class="text-center text-muted py-4">คุณยังไม่มีครุภัณฑ์ในความดูแล</td></tr>`;
+                return;
+            }
+            let allRowsHtml = "";
+
+            myEquipments.forEach((item, index) => {
+                const row = `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${item.business_unit || item.BUSINESS_UNIT || '-'}</td>
+                        <td>${item.asset_id || item.ASSET_ID || '-'}</td>
+                        <td>${item.tag_number || item.TAG_NUMBER || '-'}</td>
+                        <td>${item.descr || item.DESCR || '-'}</td>
+                        <td class="text-truncate" style="max-width: 150px;" title="${item.descr_long || item.DESCR_LONG || ''}">${item.descr_long || item.DESCR_LONG || '-'}</td>
+                        <td>${item.model || item.MODEL || '-'}</td>
+                        <td>${item.plant || item.PLANT || '-'}</td>
+                        <td>${item.serial_id || item.SERIAL_ID || '-'}</td>
+                        <td>${item.vendor_id || item.VENDOR_ID || '-'}</td>
+                        <td>${item.vendor_name || item.VENDOR_NAME || '-'}</td>
+                        <td>${item.deptid || item.DEPTID || '-'}</td>
+                        <td>${item.dept_name || item.DEPT_NAME || '-'}</td>
+                        <td>${item.category || item.CATEGORY || '-'}</td>
+                        <td>${item.x_asset_status || item.X_ASSET_STATUS || '-'}</td>
+                        <td><span class="badge ${getBadgeColor(item.asset_status || item.ASSET_STATUS)}">${item.asset_status || item.ASSET_STATUS || '-'}</span></td>
+                        <td class="text-truncate" style="max-width: 150px;" title="${item.x_asset_reason || item.X_ASSET_REASON || ''}">${item.x_asset_reason || item.X_ASSET_REASON || '-'}</td>
+                        <td>${item.x_agreement_id || item.X_AGREEMENT_ID || '-'}</td>
+                        <td class="text-center sticky-right">
+                            <button class="btn btn-sm btn-warning">แก้ไข</button>
+                            <button class="btn btn-sm btn-danger">ลบ</button>
+                        </td>
+                    </tr>
+                `;
+                allRowsHtml += row;
+            });
+            tableBody.innerHTML = allRowsHtml;
+        }
+    }
+
+    function getBadgeColor(status) {
+        if(!status) return "bg-dark";
+        if(status === "ใช้งานได้" || status === "ใช้งานปกติ") return "bg-success";
+        if(status === "ชำรุด") return "bg-danger";
+        if(status === "ตัดจำหน่าย") return "bg-secondary";
+        return "bg-dark";
+    }
+
+    let currentPage = 1;      // หน้าปัจจุบัน
+    let itemsPerPage = 30;    // คำว่า "หน้าละราย" ปรับเลขตรงนี้ได้เลยครับ (เช่น 1 รายการ หรือ 10 รายการต่อหน้า)
+    let searchQuery = "";     // เก็บคำค้นหา
+    let sortColumn = "";
+    let sortDirection = "asc";
+
+    // ฟังก์ชันสำหรับตรวจจับการพิมพ์ในช่องค้นหา
+    function handleSearch() {
+        searchQuery = document.getElementById("searchInput").value.toLowerCase();
+        currentPage = 1; // รีเซ็ตกลับไปหน้า 1 เสมอเมื่อเริ่มค้นหาใหม่
+        renderTable();
+    }
+
+    function handleSort(column) {
+        if (sortColumn === column) {
+            // ถ้ากดคอลัมน์เดิม ให้สลับการเรียง (asc -> desc -> asc)
+            sortDirection = sortDirection === "asc" ? "desc" : "asc";
+        } else {
+            // ถ้ากดคอลัมน์ใหม่ ให้เริ่มที่ asc เสมอ
+            sortColumn = column;
+            sortDirection = "asc";
+        }
+        
+        // กลับไปหน้าแรกเสมอเมื่อจัดเรียงใหม่ เพื่อไม่ให้ผู้ใช้สับสน
+        currentPage = 1; 
+        renderTable();
+    }
+
+    // ฟังก์ชันอัปเดตไอคอนลูกศรบนหัวตาราง
+    function updateSortIcons() {
+        // ล้างไอคอนออกให้หมดก่อน
+        document.querySelectorAll('.sort-icon').forEach(icon => icon.innerHTML = '');
+        
+        // ใส่ไอคอนเฉพาะคอลัมน์ที่กำลังจัดเรียง
+        if (sortColumn) {
+            const iconElement = document.getElementById('sort-' + sortColumn);
+            if (iconElement) {
+                iconElement.innerHTML = sortDirection === "asc" ? " ▲" : " ▼";
+            }
+        }
+    }
+
+    // ----------------------------------------------------
+    // ปรับปรุงฟังก์ชัน renderTable ใหม่
+    // ----------------------------------------------------
+    function renderTable() {
+        const role = document.getElementById("roleSelector").value;
+        const tableBody = document.getElementById("tableBody");
+        const infoBox = document.getElementById("paginationInfo");
+
+        tableBody.innerHTML = "";
+
+        // 1. กรองข้อมูลตามบทบาท (Role) ก่อน
+        let filteredData = [...equipmentsData];
+        if (role === "admin") {
+            document.getElementById("pageTitle").innerText = "ทะเบียนครุภัณฑ์ทั้งหมด (ADMIN)";
+        } else {
+            document.getElementById("pageTitle").innerText = "ทะเบียนครุภัณฑ์ทั้งหมด (USER)";
+            filteredData = equipmentsData.filter(item => (item.owner || item.OWNER) === "user" || !(item.owner || item.OWNER));
+        }
+
+        // 2. กรองข้อมูลต่อด้วยระบบค้นหา (Search)
+        if (searchQuery) {
+            filteredData = filteredData.filter(item => {
+                const desc = (item.descr || item.DESCR || "").toLowerCase();
+                const assetId = (item.asset_id || item.ASSET_ID || "").toLowerCase();
+                const tagNumber = (item.tag_number || item.TAG_NUMBER || "").toLowerCase();
+                const model = (item.model || item.MODEL || "").toLowerCase();
+                
+                // ค้นหาคำที่ตรงกับ รายละเอียด, Asset ID, Tag Number หรือ Model
+                return desc.includes(searchQuery) || 
+                    assetId.includes(searchQuery) || 
+                    tagNumber.includes(searchQuery) ||
+                    model.includes(searchQuery);
+            });
+        }
+
+        if (sortColumn) {
+            filteredData.sort((a, b) => {
+                // รองรับทั้งข้อมูลที่เป็นพิมพ์เล็กและพิมพ์ใหญ่จากฐานข้อมูล
+                let valA = a[sortColumn] || a[sortColumn.toUpperCase()] || "";
+                let valB = b[sortColumn] || b[sortColumn.toUpperCase()] || "";
+
+                // แปลงเป็นข้อความตัวพิมพ์เล็กเพื่อเทียบให้ถูกต้อง
+                valA = valA.toString().toLowerCase();
+                valB = valB.toString().toLowerCase();
+
+                // ตรวจสอบว่าข้อมูลเป็นตัวเลขล้วนหรือไม่ ถ้าใช่ให้เรียงแบบตัวเลข (เช่น 2 ต้องมาก่อน 10)
+                const numA = parseFloat(valA);
+                const numB = parseFloat(valB);
+                if (!isNaN(numA) && !isNaN(numB) && valA == numA && valB == numB) {
+                    return sortDirection === "asc" ? numA - numB : numB - numA;
+                }
+
+                // เทียบแบบข้อความปกติ
+                if (valA < valB) return sortDirection === "asc" ? -1 : 1;
+                if (valA > valB) return sortDirection === "asc" ? 1 : -1;
+                return 0;
+            });
+        }
+
+        // หากไม่พบข้อมูลเลยหลังจากค้นหาหรือกรองสิทธิ์
+        if (filteredData.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="19" class="text-center text-muted py-4">ไม่พบข้อมูลครุภัณฑ์ที่ค้นหา</td></tr>`;
+            infoBox.innerText = "แสดง 0 ถึง 0 จากทั้งหมด 0 รายการ";
+            renderPaginationControls(0, 0);
+            return;
+        }
+
+        // 3. ทำระบบแบ่งหน้า (Pagination)
+        const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+        
+        // ดักไว้เผื่อกรณีคำค้นหาทำให้จำนวนหน้าลดลง จนหน้าปัจจุบันเกินจำนวนหน้าทั้งหมด
+        if (currentPage > totalPages) currentPage = totalPages;
+        if (currentPage < 1) currentPage = 1;
+
+        // หาตำแหน่งเริ่มต้นและสิ้นสุดของข้อมูลที่จะแสดงในหน้านั้นๆ
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        const endIndex = Math.min(startIndex + itemsPerPage, filteredData.length);
+        
+        // ตัดดึงมาเฉพาะข้อมูลของหน้านั้นๆ (.slice) หน้าเว็บจะไม่ค้างแน่นอน
+        const pageData = filteredData.slice(startIndex, endIndex);
+
+        // อัปเดตข้อความบอกสถานะหน้า
+        infoBox.innerText = `แสดงรายการที่ ${startIndex + 1} ถึง ${endIndex} จากทั้งหมด ${filteredData.length} รายการ`;
+
+        // 4. วนลูปสร้าง HTML แถวข้อมูลตาราง (เก็บข้อความยาวๆ แล้วอัปเดตทีเดียว)
+        let allRowsHtml = "";
+
+        pageData.forEach((item, index) => {
+            // ลำดับนับต่อกันไปเรื่อยๆ ไม่เริ่ม 1 ใหม่ทุกหน้า
+            const globalIndex = startIndex + index + 1; 
+            
+            // แยกปุ่มจัดการตามสิทธิ์
+            let actionColumnHtml = "";
+            if (role === "admin") {
+                actionColumnHtml = `
+                    <select class="form-select form-select-sm d-inline-block w-auto">
+                        <option ${(item.asset_status || item.ASSET_STATUS) === 'ใช้งานได้' ? 'selected' : ''}>ใช้งานได้</option>
+                        <option ${(item.asset_status || item.ASSET_STATUS) === 'ชำรุด' ? 'selected' : ''}>ชำรุด</option>
+                        <option ${(item.asset_status || item.ASSET_STATUS) === 'ตัดจำหน่าย' ? 'selected' : ''}>ตัดจำหน่าย</option>
+                    </select>
+                    <button class="btn btn-sm btn-outline-primary ms-1">บันทึก</button>
+                `;
+            } else {
+                actionColumnHtml = `
+                    <button class="btn btn-sm btn-warning">แก้ไข</button>
+                    <button class="btn btn-sm btn-danger ms-1">ลบ</button>
+                `;
+            }
+
+            const row = `
+                <tr>
+                    <td>${globalIndex}</td>
+                    <td>${item.business_unit || item.BUSINESS_UNIT || '-'}</td>
+                    <td>${item.asset_id || item.ASSET_ID || '-'}</td>
+                    <td>${item.tag_number || item.TAG_NUMBER || '-'}</td>
+                    <td>${item.descr || item.DESCR || '-'}</td>
+                    <td class="text-truncate" style="max-width: 150px;" title="${item.descr_long || item.DESCR_LONG || ''}">${item.descr_long || item.DESCR_LONG || '-'}</td>
+                    <td>${item.model || item.MODEL || '-'}</td>
+                    <td>${item.plant || item.PLANT || '-'}</td>
+                    <td>${item.serial_id || item.SERIAL_ID || '-'}</td>
+                    <td>${item.vendor_id || item.VENDOR_ID || '-'}</td>
+                    <td>${item.vendor_name || item.VENDOR_NAME || '-'}</td>
+                    <td>${item.deptid || item.DEPTID || '-'}</td>
+                    <td>${item.dept_name || item.DEPT_NAME || '-'}</td>
+                    <td>${item.category || item.CATEGORY || '-'}</td>
+                    <td>${item.x_asset_status || item.X_ASSET_STATUS || '-'}</td>
+                    <td><span class="badge ${getBadgeColor(item.asset_status || item.ASSET_STATUS)}">${item.asset_status || item.ASSET_STATUS || '-'}</span></td>
+                    <td class="text-truncate" style="max-width: 150px;" title="${item.x_asset_reason || item.X_ASSET_REASON || ''}">${item.x_asset_reason || item.X_ASSET_REASON || '-'}</td>
+                    <td>${item.x_agreement_id || item.X_AGREEMENT_ID || '-'}</td>
+                    <td class="text-center sticky-right">${actionColumnHtml}</td>
+                </tr>
+            `;
+            allRowsHtml += row;
+        });
+
+        tableBody.innerHTML = allRowsHtml;
+        
+        // 5. วาดปุ่มกดเปลี่ยนหน้าด้านล่าง
+        renderPaginationControls(currentPage, totalPages);
+        updateSortIcons();
+    }
+
+    // ฟังก์ชันสร้างปุ่มตัวเลขและปุ่ม ถัดไป/ย้อนกลับ
+    function renderPaginationControls(current, total) {
+        const controlsContainer = document.getElementById("paginationControls");
+        controlsContainer.innerHTML = "";
+
+        // ถ้ามีข้อมูลแค่หน้าเดียว หรือไม่มีเลย ไม่จำเป็นต้องแสดงปุ่มเปลี่ยนหน้า
+        if (total <= 1) return;
+
+        // 1. ปุ่มย้อนกลับ (Previous)
+        controlsContainer.innerHTML += `
+            <li class="page-item ${current === 1 ? 'disabled' : ''}">
+                <a class="page-link" href="#" onclick="changePage(${current - 1}); return false;">ย้อนกลับ</a>
+            </li>
+        `;
+
+        // 2. คำนวณช่วงของหน้าที่จะแสดงผล
+        let pageNumbers = [];
+        
+        if (total <= 7) {
+            // ถ้ามีหน้าน้อยกว่า 7 หน้า ให้แสดงเลขหน้าทั้งหมดไปเลย
+            for (let i = 1; i <= total; i++) {
+                pageNumbers.push(i);
+            }
+        } else {
+            // ถ้าหน้าเยอะ ให้ใส่ จุดไข่ปลา (...)
+            pageNumbers.push(1); // แสดงหน้า 1 เสมอ
+
+            // คำนวณขอบเขตหน้าที่จะโชว์รอบๆ หน้าปัจจุบัน
+            let startPage = Math.max(2, current - 2);
+            let endPage = Math.min(total - 1, current + 2);
+
+            // ชดเชยปุ่มกรณีที่เราอยู่หน้าแรกๆ หรือหน้าท้ายๆ เพื่อให้จำนวนปุ่มบาลานซ์กัน
+            if (current <= 3) {
+                endPage = 5;
+            }
+            if (current >= total - 2) {
+                startPage = total - 4;
+            }
+
+            // ใส่จุดไข่ปลาฝั่งซ้าย (ถ้าจำเป็น)
+            if (startPage > 2) {
+                pageNumbers.push("...");
+            }
+
+            // ใส่เลขหน้าตรงกลาง
+            for (let i = startPage; i <= endPage; i++) {
+                pageNumbers.push(i);
+            }
+
+            // ใส่จุดไข่ปลาฝั่งขวา (ถ้าจำเป็น)
+            if (endPage < total - 1) {
+                pageNumbers.push("...");
+            }
+
+            pageNumbers.push(total); // แสดงหน้าสุดท้ายเสมอ
+        }
+
+        // 3. วนลูปวาดปุ่มตามชุดตัวเลขที่คำนวณได้
+        pageNumbers.forEach(page => {
+            if (page === "...") {
+                controlsContainer.innerHTML += `
+                    <li class="page-item disabled"><span class="page-link text-muted">...</span></li>
+                `;
+            } else {
+                controlsContainer.innerHTML += `
+                    <li class="page-item ${current === page ? 'active' : ''}">
+                        <a class="page-link" href="#" onclick="changePage(${page}); return false;">${page}</a>
+                    </li>
+                `;
+            }
+        });
+
+        // 4. ปุ่มถัดไป (Next)
+        controlsContainer.innerHTML += `
+            <li class="page-item ${current === total ? 'disabled' : ''}">
+                <a class="page-link" href="#" onclick="changePage(${current + 1}); return false;">ถัดไป</a>
+            </li>
+        `;
+    }
+
+    // ฟังก์ชันสำหรับเปลี่ยนหน้าเมื่อคลิกปุ่ม
+    function changePage(pageNumber) {
+        currentPage = pageNumber;
+        renderTable();
+    }
+
+    window.onload = fetchEquipments;
+</script>
+</body>
+</html>
